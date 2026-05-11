@@ -47,6 +47,7 @@ These should pass before any hardware-backed lab run:
 bash -n scripts/run_openai_cluster_server.sh
 bash -n scripts/stop_openai_cluster_server.sh
 bash -n scripts/verify_cluster.sh
+bash -n scripts/verify_model_sync.sh
 python3 -m py_compile server/openai_cluster_server.py scripts/jaccl_tps_bench.py
 ```
 
@@ -156,7 +157,7 @@ Expected:
 - Every host prints `OK`.
 - Exit code is `0`.
 
-### RT-02.2: Detect Missing Remote Model
+### RT-02.2: Detect Missing Local Model Path
 
 Tier: T2 or T4
 
@@ -168,9 +169,26 @@ MODEL_DIR=/path/that/does/not/exist HOSTFILE="$HOSTFILE" ./scripts/verify_model_
 
 Expected:
 
-- At least one host prints `MISSING`.
 - Exit code is nonzero.
-- The output tells the student which host is not ready.
+- Output says `MODEL_DIR` does not exist on this machine.
+
+### RT-02.3: Detect Missing Remote Model Path
+
+Tier: T2 or T4
+
+Command:
+
+```bash
+TMP_MODEL_DIR="$(mktemp -d)"
+MODEL_DIR="$TMP_MODEL_DIR" HOSTFILE="$HOSTFILE" ./scripts/verify_model_sync.sh
+```
+
+Expected:
+
+- Rank0 may print `OK` if it is the local launcher.
+- Any worker that does not have the temporary path prints `MISSING`.
+- Exit code is nonzero.
+- Output tells the student which host is not ready.
 
 ## LAB-03 Runtime Tests: Benchmark Scaling
 

@@ -29,7 +29,7 @@ should update both this plan and the runtime test matrix.
 | LAB-TRACKER | Create this construction plan and tracking doc | Done |
 | RUNTIME-TESTS | Create runtime test matrix for every lab | Done |
 | LAB-01 | Hostfile and RDMA topology validation | Done |
-| LAB-02 | Model sync across Mac nodes | Planned |
+| LAB-02 | Model sync across Mac nodes | Done |
 | LAB-03 | 1-node, 2-node, and 4-node benchmark comparison | Planned |
 | LAB-04 | Rank0 and worker control-plane walkthrough | Planned |
 | LAB-05 | OpenAI-compatible API serving lab | Planned |
@@ -46,7 +46,7 @@ Build in this order. Later PRs can rely on scripts and docs from earlier PRs.
 | PR | Deliverable | Main files | Verification |
 | --- | --- | --- | --- |
 | PR-001 | Hostfile validator and first lab | `scripts/validate_hostfile.py`, `labs/01-hostfile-and-rdma.md`, `tests/test_validate_hostfile.py` | `docs/runtime-tests.md` RT-01.1 through RT-01.3 |
-| PR-002 | Model sync checker and second lab | `scripts/verify_model_sync.sh`, `labs/02-model-sync.md` | `docs/runtime-tests.md` RT-02.1 and RT-02.2 |
+| PR-002 | Model sync checker and second lab | `scripts/verify_model_sync.sh`, `labs/02-model-sync.md` | `docs/runtime-tests.md` RT-02.1 through RT-02.3 |
 | PR-003 | Benchmark runner and scaling worksheet | `scripts/run_benchmark_matrix.sh`, `labs/03-benchmark-scaling.md`, `docs/benchmark-template.md` | `docs/runtime-tests.md` RT-03.1 through RT-03.3 |
 | PR-004 | Control-plane architecture lab | `docs/control-plane.md`, `labs/04-rank0-worker-control-plane.md` | `docs/runtime-tests.md` RT-04.1 and RT-04.2 |
 | PR-005 | Cluster-aware health endpoint | `server/openai_cluster_server.py`, `labs/05-openai-api-serving.md`, `tests/test_health_shape.py` | `docs/runtime-tests.md` RT-05.1 through RT-05.3 |
@@ -113,6 +113,7 @@ Build:
 Acceptance checks:
 
 ```bash
+bash -n scripts/verify_model_sync.sh
 MODEL_DIR=/path/to/model HOSTFILE=hostfiles/hosts-2node.json ./scripts/verify_model_sync.sh
 ```
 
@@ -391,6 +392,7 @@ These commands should eventually become the standard pre-PR checklist.
 bash -n scripts/run_openai_cluster_server.sh
 bash -n scripts/stop_openai_cluster_server.sh
 bash -n scripts/verify_cluster.sh
+bash -n scripts/verify_model_sync.sh
 python3 -m py_compile server/openai_cluster_server.py scripts/jaccl_tps_bench.py
 python3 scripts/validate_hostfile.py hostfiles/hosts-1node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts-2node.json

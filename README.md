@@ -26,12 +26,14 @@ You get:
 - `docs/runtime-tests.md` — per-lab runtime test commands, expected results, hardware tiers, and result template
 - `labs/`
   - `01-hostfile-and-rdma.md` — first hands-on lab for JACCL hostfiles and RDMA topology
+  - `02-model-sync.md` — verifies the same MLX model path exists on every Mac node
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
   - `openai_cluster_server.py` — OpenAI-compatible server (queue + backpressure)
 - `scripts/`
   - `verify_cluster.sh` — SSH + RDMA device checks
+  - `verify_model_sync.sh` — checks that `MODEL_DIR` exists on every configured host
   - `validate_hostfile.py` — static JACCL hostfile validator
   - `jaccl_tps_bench.py` — distributed tokens/sec benchmark (prints tokens/sec)
   - `run_openai_cluster_server.sh` — starts the server via `mlx.launch`
