@@ -30,10 +30,12 @@ You get:
   - `02-model-sync.md` — verifies the same MLX model path exists on every Mac node
   - `03-benchmark-scaling.md` — compares 1-node, 2-node, and 4-node tokens/sec
   - `04-rank0-worker-control-plane.md` — traces one API request through rank0 and worker ranks
+  - `05-openai-api-serving.md` — verifies rank0 OpenAI-compatible endpoints and cluster-aware health
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
   - `openai_cluster_server.py` — OpenAI-compatible server (queue + backpressure)
+  - `health_status.py` — cluster-aware health payload helper
 - `scripts/`
   - `verify_cluster.sh` — SSH + RDMA device checks
   - `verify_model_sync.sh` — checks that `MODEL_DIR` exists on every configured host

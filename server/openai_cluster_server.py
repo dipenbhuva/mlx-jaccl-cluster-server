@@ -34,6 +34,11 @@ from starlette.responses import StreamingResponse
 from pydantic import BaseModel
 import uvicorn
 
+try:
+    from health_status import build_health_payload
+except ImportError:
+    from server.health_status import build_health_payload
+
 
 # -------------------------
 # Custom tokenizer support
@@ -460,14 +465,21 @@ async def _startup() -> None:
 # -------------------------
 @app.get("/health")
 def health() -> dict:
-    return {
-        "ok": True,
-        "world_size": _world.size(),
-        "rank": _world.rank(),
-        "model": MODEL_ID,
-        "queue_max": QUEUE_MAX,
-        "queue_size": _queue.qsize(),
-    }
+    with _worker_lock:
+        connected_worker_ranks = sorted(_worker_socks)
+
+    return build_health_payload(
+        rank=_world.rank(),
+        world_size=_world.size(),
+        model=MODEL_ID,
+        queue_size=_queue.qsize(),
+        queue_max=QUEUE_MAX,
+        connected_worker_ranks=connected_worker_ranks,
+        http_host=HOST,
+        http_port=PORT,
+        ctrl_host=CTRL_HOST,
+        ctrl_port=CTRL_PORT,
+    )
 
 @app.get("/v1/models")
 def list_models() -> dict:
@@ -604,4 +616,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
