@@ -48,6 +48,7 @@ bash -n scripts/run_openai_cluster_server.sh
 bash -n scripts/stop_openai_cluster_server.sh
 bash -n scripts/verify_cluster.sh
 bash -n scripts/verify_model_sync.sh
+bash -n scripts/run_benchmark_matrix.sh
 python3 -m py_compile server/openai_cluster_server.py scripts/jaccl_tps_bench.py
 ```
 
@@ -240,21 +241,21 @@ Expected:
 - Rank0 prints `tokens_per_sec`.
 - Result is recorded next to the 1-node run.
 
-### RT-03.3: Benchmark Matrix Script
+### RT-03.3: Benchmark Matrix Dry Run
 
-Tier: T1, T2, or T4 depending on available hostfiles
+Tier: T0
 
 Command:
 
 ```bash
-MODEL_DIR="$MODEL_DIR" ./scripts/run_benchmark_matrix.sh
+DRY_RUN=1 MODEL_DIR=/path/to/model ./scripts/run_benchmark_matrix.sh
 ```
 
 Expected:
 
 - Missing hostfiles are skipped with a clear message.
-- Present hostfiles produce a result row.
-- Output includes `world_size`, `gen_tokens`, `seconds`, and `tokens_per_sec`.
+- Present hostfiles produce a dry-run result row.
+- Output report includes the exact `mlx.launch` commands that would run.
 
 ## LAB-04 Runtime Tests: Rank0 And Worker Control Plane
 

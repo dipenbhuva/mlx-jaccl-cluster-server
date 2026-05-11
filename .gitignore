@@ -12,6 +12,8 @@ venv/
 
 # Logs / temp
 *.log
+benchmarks/*.md
+benchmarks/*.json
 
 # Local hostfiles / secrets
 hostfiles/*.local.json

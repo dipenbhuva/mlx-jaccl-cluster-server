@@ -30,7 +30,7 @@ should update both this plan and the runtime test matrix.
 | RUNTIME-TESTS | Create runtime test matrix for every lab | Done |
 | LAB-01 | Hostfile and RDMA topology validation | Done |
 | LAB-02 | Model sync across Mac nodes | Done |
-| LAB-03 | 1-node, 2-node, and 4-node benchmark comparison | Planned |
+| LAB-03 | 1-node, 2-node, and 4-node benchmark comparison | Done |
 | LAB-04 | Rank0 and worker control-plane walkthrough | Planned |
 | LAB-05 | OpenAI-compatible API serving lab | Planned |
 | LAB-06 | Queue backpressure and concurrency lab | Planned |
@@ -146,7 +146,8 @@ Build:
 Acceptance checks:
 
 ```bash
-MODEL_DIR=/path/to/model ./scripts/run_benchmark_matrix.sh
+bash -n scripts/run_benchmark_matrix.sh
+DRY_RUN=1 MODEL_DIR=/path/to/model ./scripts/run_benchmark_matrix.sh
 ```
 
 Test cases:
@@ -393,6 +394,7 @@ bash -n scripts/run_openai_cluster_server.sh
 bash -n scripts/stop_openai_cluster_server.sh
 bash -n scripts/verify_cluster.sh
 bash -n scripts/verify_model_sync.sh
+bash -n scripts/run_benchmark_matrix.sh
 python3 -m py_compile server/openai_cluster_server.py scripts/jaccl_tps_bench.py
 python3 scripts/validate_hostfile.py hostfiles/hosts-1node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts-2node.json
