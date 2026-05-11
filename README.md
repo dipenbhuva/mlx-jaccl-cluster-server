@@ -31,6 +31,7 @@ You get:
   - `03-benchmark-scaling.md` — compares 1-node, 2-node, and 4-node tokens/sec
   - `04-rank0-worker-control-plane.md` — traces one API request through rank0 and worker ranks
   - `05-openai-api-serving.md` — verifies rank0 OpenAI-compatible endpoints and cluster-aware health
+  - `06-queue-backpressure.md` — load-tests queue limits and `429` behavior
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
@@ -41,6 +42,7 @@ You get:
   - `verify_model_sync.sh` — checks that `MODEL_DIR` exists on every configured host
   - `validate_hostfile.py` — static JACCL hostfile validator
   - `run_benchmark_matrix.sh` — runs benchmark comparisons across available hostfiles
+  - `load_test_openai_api.py` — concurrent HTTP load tester for the rank0 API
   - `jaccl_tps_bench.py` — distributed tokens/sec benchmark (prints tokens/sec)
   - `run_openai_cluster_server.sh` — starts the server via `mlx.launch`
   - `stop_openai_cluster_server.sh` — stops the server on all nodes
