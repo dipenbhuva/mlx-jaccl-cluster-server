@@ -31,7 +31,7 @@ should update both this plan and the runtime test matrix.
 | LAB-01 | Hostfile and RDMA topology validation | Done |
 | LAB-02 | Model sync across Mac nodes | Done |
 | LAB-03 | 1-node, 2-node, and 4-node benchmark comparison | Done |
-| LAB-04 | Rank0 and worker control-plane walkthrough | Planned |
+| LAB-04 | Rank0 and worker control-plane walkthrough | Done |
 | LAB-05 | OpenAI-compatible API serving lab | Planned |
 | LAB-06 | Queue backpressure and concurrency lab | Planned |
 | LAB-07 | Worker failure injection and timeout handling | Planned |

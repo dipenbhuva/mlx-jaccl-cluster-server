@@ -24,10 +24,12 @@ You get:
 - `docs/from-scratch.md` — full setup instructions (RDMA enablement, conda env, hostfile, troubleshooting)
 - `docs/ai-accelerator-labs-plan.md` — PR-by-PR lab roadmap, status tracker, acceptance checks, and future test plan
 - `docs/runtime-tests.md` — per-lab runtime test commands, expected results, hardware tiers, and result template
+- `docs/control-plane.md` — rank0 HTTP and worker TCP control-plane walkthrough
 - `labs/`
   - `01-hostfile-and-rdma.md` — first hands-on lab for JACCL hostfiles and RDMA topology
   - `02-model-sync.md` — verifies the same MLX model path exists on every Mac node
   - `03-benchmark-scaling.md` — compares 1-node, 2-node, and 4-node tokens/sec
+  - `04-rank0-worker-control-plane.md` — traces one API request through rank0 and worker ranks
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
