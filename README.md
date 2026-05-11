@@ -14,12 +14,16 @@ You get:
   - request **queue + backpressure**
   (`server/openai_cluster_server.py`)
 - Start/stop/verify helper scripts (`scripts/`)
+- **AI Accelerator lab construction plan** (`docs/ai-accelerator-labs-plan.md`)
+- **Runtime test matrix for each lab** (`docs/runtime-tests.md`)
 
 ---
 
 ## Repository layout
 
 - `docs/from-scratch.md` — full setup instructions (RDMA enablement, conda env, hostfile, troubleshooting)
+- `docs/ai-accelerator-labs-plan.md` — PR-by-PR lab roadmap, status tracker, acceptance checks, and future test plan
+- `docs/runtime-tests.md` — per-lab runtime test commands, expected results, hardware tiers, and result template
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
