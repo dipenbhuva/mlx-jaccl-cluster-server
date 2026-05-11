@@ -28,7 +28,7 @@ should update both this plan and the runtime test matrix.
 | --- | --- | --- |
 | LAB-TRACKER | Create this construction plan and tracking doc | Done |
 | RUNTIME-TESTS | Create runtime test matrix for every lab | Done |
-| LAB-01 | Hostfile and RDMA topology validation | Planned |
+| LAB-01 | Hostfile and RDMA topology validation | Done |
 | LAB-02 | Model sync across Mac nodes | Planned |
 | LAB-03 | 1-node, 2-node, and 4-node benchmark comparison | Planned |
 | LAB-04 | Rank0 and worker control-plane walkthrough | Planned |
@@ -81,6 +81,7 @@ Acceptance checks:
 python3 scripts/validate_hostfile.py hostfiles/hosts-1node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts-2node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts.json.example
+python3 -m unittest tests/test_validate_hostfile.py
 python3 -m pytest tests/test_validate_hostfile.py
 ```
 

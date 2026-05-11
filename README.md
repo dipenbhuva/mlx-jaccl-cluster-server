@@ -24,12 +24,15 @@ You get:
 - `docs/from-scratch.md` — full setup instructions (RDMA enablement, conda env, hostfile, troubleshooting)
 - `docs/ai-accelerator-labs-plan.md` — PR-by-PR lab roadmap, status tracker, acceptance checks, and future test plan
 - `docs/runtime-tests.md` — per-lab runtime test commands, expected results, hardware tiers, and result template
+- `labs/`
+  - `01-hostfile-and-rdma.md` — first hands-on lab for JACCL hostfiles and RDMA topology
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
   - `openai_cluster_server.py` — OpenAI-compatible server (queue + backpressure)
 - `scripts/`
   - `verify_cluster.sh` — SSH + RDMA device checks
+  - `validate_hostfile.py` — static JACCL hostfile validator
   - `jaccl_tps_bench.py` — distributed tokens/sec benchmark (prints tokens/sec)
   - `run_openai_cluster_server.sh` — starts the server via `mlx.launch`
   - `stop_openai_cluster_server.sh` — stops the server on all nodes

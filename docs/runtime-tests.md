@@ -50,12 +50,13 @@ bash -n scripts/verify_cluster.sh
 python3 -m py_compile server/openai_cluster_server.py scripts/jaccl_tps_bench.py
 ```
 
-After PR-001 adds `scripts/validate_hostfile.py`, include:
+Hostfile validation checks:
 
 ```bash
 python3 scripts/validate_hostfile.py hostfiles/hosts-1node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts-2node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts.json.example
+python3 -m unittest tests/test_validate_hostfile.py
 python3 -m pytest
 ```
 
@@ -108,6 +109,9 @@ Tier: T0
 Command:
 
 ```bash
+python3 -m unittest tests/test_validate_hostfile.py
+
+# Optional when pytest is installed:
 python3 -m pytest tests/test_validate_hostfile.py
 ```
 
