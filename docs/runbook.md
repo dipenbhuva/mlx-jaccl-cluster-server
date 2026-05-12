@@ -276,3 +276,5 @@ Students should save:
 - one streaming validation result
 - one load test JSON summary
 - one paragraph explaining the observed bottleneck
+
+Use `docs/student-progress.md` as the worksheet for collecting this evidence.
