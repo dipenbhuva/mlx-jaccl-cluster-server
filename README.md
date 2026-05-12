@@ -51,6 +51,8 @@ You get:
   - `run_benchmark_matrix.sh` — runs benchmark comparisons across available hostfiles
   - `load_test_openai_api.py` — concurrent HTTP load tester for the rank0 API
   - `test_streaming.py` — SSE streaming validator for chat and text completions
+  - `run_static_checks.sh` — local non-hardware verification wrapper
+  - `run_api_smoke.sh` — API smoke-test wrapper for a running rank0 server
   - `jaccl_tps_bench.py` — distributed tokens/sec benchmark (prints tokens/sec)
   - `run_openai_cluster_server.sh` — starts the server via `mlx.launch`
   - `stop_openai_cluster_server.sh` — stops the server on all nodes

@@ -44,27 +44,26 @@ export HOSTFILE=hostfiles/hosts.json
 These should pass before any hardware-backed lab run:
 
 ```bash
+./scripts/run_static_checks.sh
+```
+
+The static check wrapper includes shell syntax checks, Python syntax checks,
+hostfile validation, unit tests, optional pytest, and a benchmark-matrix dry
+run. If you need to run the pieces manually, use:
+
+```bash
 bash -n scripts/run_openai_cluster_server.sh
 bash -n scripts/stop_openai_cluster_server.sh
 bash -n scripts/verify_cluster.sh
 bash -n scripts/verify_model_sync.sh
 bash -n scripts/run_benchmark_matrix.sh
-python3 -m py_compile server/openai_cluster_server.py server/health_status.py server/worker_control.py server/observability.py scripts/jaccl_tps_bench.py scripts/load_test_openai_api.py scripts/test_streaming.py
-```
-
-Hostfile validation checks:
-
-```bash
+bash -n scripts/run_static_checks.sh
+bash -n scripts/run_api_smoke.sh
+python3 -m py_compile server/openai_cluster_server.py server/health_status.py server/worker_control.py server/observability.py scripts/jaccl_tps_bench.py scripts/load_test_openai_api.py scripts/test_streaming.py scripts/validate_hostfile.py
 python3 scripts/validate_hostfile.py hostfiles/hosts-1node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts-2node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts.json.example
-python3 -m unittest tests/test_validate_hostfile.py
-python3 -m unittest tests/test_health_shape.py
-python3 -m unittest tests/test_load_test_stats.py
-python3 -m unittest tests/test_worker_control.py
-python3 -m unittest tests/test_streaming_parser.py
-python3 -m unittest tests/test_observability.py
-python3 -m pytest
+python3 -m unittest discover -s tests
 ```
 
 ## Runtime Test Record Template
@@ -311,6 +310,9 @@ Command:
 curl -s "http://$RANK0_HOST:$HTTP_PORT/health"
 curl -s "http://$RANK0_HOST:$HTTP_PORT/v1/models"
 curl -s "http://$RANK0_HOST:$HTTP_PORT/queue"
+
+# Or run the API smoke wrapper:
+RANK0_HOST="$RANK0_HOST" HTTP_PORT="$HTTP_PORT" ./scripts/run_api_smoke.sh
 ```
 
 Expected:

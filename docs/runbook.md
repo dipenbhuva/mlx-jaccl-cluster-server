@@ -17,6 +17,23 @@ export RANK0_HOST=macstudio1.local
 export HTTP_PORT=8080
 ```
 
+## 0. Run Local Static Checks
+
+Before using cluster hardware, run the checks that do not need MLX, SSH, RDMA,
+or a real model:
+
+```bash
+./scripts/run_static_checks.sh
+```
+
+Expected:
+
+- shell syntax checks pass
+- Python syntax checks pass
+- checked-in hostfiles validate
+- unit tests pass
+- benchmark matrix dry run writes a temporary report
+
 For a 4-node cluster, use your local hostfile:
 
 ```bash
@@ -118,6 +135,20 @@ Expected:
 - `/queue` reports queue size and max
 
 ## 7. Run API Smoke Tests
+
+Use the wrapper for the standard endpoint checks:
+
+```bash
+RANK0_HOST="$RANK0_HOST" HTTP_PORT="$HTTP_PORT" ./scripts/run_api_smoke.sh
+```
+
+To include streaming in the wrapper:
+
+```bash
+CHECK_STREAMING=1 RANK0_HOST="$RANK0_HOST" HTTP_PORT="$HTTP_PORT" ./scripts/run_api_smoke.sh
+```
+
+The individual commands are below when students need to inspect one endpoint.
 
 Chat:
 
