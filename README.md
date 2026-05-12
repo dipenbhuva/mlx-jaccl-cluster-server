@@ -33,6 +33,7 @@ You get:
   - `05-openai-api-serving.md` — verifies rank0 OpenAI-compatible endpoints and cluster-aware health
   - `06-queue-backpressure.md` — load-tests queue limits and `429` behavior
   - `07-worker-failure.md` — injects worker failures and verifies bounded errors
+  - `08-streaming.md` — validates SSE streaming chunks and final `[DONE]`
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
@@ -45,6 +46,7 @@ You get:
   - `validate_hostfile.py` — static JACCL hostfile validator
   - `run_benchmark_matrix.sh` — runs benchmark comparisons across available hostfiles
   - `load_test_openai_api.py` — concurrent HTTP load tester for the rank0 API
+  - `test_streaming.py` — SSE streaming validator for chat and text completions
   - `jaccl_tps_bench.py` — distributed tokens/sec benchmark (prints tokens/sec)
   - `run_openai_cluster_server.sh` — starts the server via `mlx.launch`
   - `stop_openai_cluster_server.sh` — stops the server on all nodes
