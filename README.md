@@ -25,6 +25,7 @@ You get:
 - `docs/ai-accelerator-labs-plan.md` — PR-by-PR lab roadmap, status tracker, acceptance checks, and future test plan
 - `docs/runtime-tests.md` — per-lab runtime test commands, expected results, hardware tiers, and result template
 - `docs/control-plane.md` — rank0 HTTP and worker TCP control-plane walkthrough
+- `docs/runbook.md` — cluster readiness, serving, load-test, and troubleshooting runbook
 - `labs/`
   - `01-hostfile-and-rdma.md` — first hands-on lab for JACCL hostfiles and RDMA topology
   - `02-model-sync.md` — verifies the same MLX model path exists on every Mac node
@@ -35,6 +36,7 @@ You get:
   - `07-worker-failure.md` — injects worker failures and verifies bounded errors
   - `08-streaming.md` — validates SSE streaming chunks and final `[DONE]`
   - `09-observability.md` — inspects structured request logs for timing, tokens, and worker state
+  - `10-capacity-planning.md` — turns benchmark and load-test results into capacity guidance
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`

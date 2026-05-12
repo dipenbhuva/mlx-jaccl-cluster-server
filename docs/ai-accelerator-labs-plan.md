@@ -37,7 +37,7 @@ should update both this plan and the runtime test matrix.
 | LAB-07 | Worker failure injection and timeout handling | Done |
 | LAB-08 | Streaming completions lab | Done |
 | LAB-09 | Cluster observability lab | Done |
-| LAB-10 | Capacity planning runbook | Planned |
+| LAB-10 | Capacity planning runbook | Done |
 
 ## PR Sequence
 
