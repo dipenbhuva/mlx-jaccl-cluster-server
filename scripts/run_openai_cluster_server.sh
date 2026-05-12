@@ -19,6 +19,7 @@ set -euo pipefail
 #   CTRL_PORT    Coordinator port (default: 18080)
 #   QUEUE_MAX    Max queued requests (default: 8)
 #   REQ_TIMEOUT  Request timeout in seconds (default: 120)
+#   WORKER_TIMEOUT  Worker completion timeout in seconds (default: REQ_TIMEOUT)
 #
 # Example:
 #   MODEL_DIR=/path/to/model ./run_openai_cluster_server.sh
@@ -58,6 +59,7 @@ HTTP_PORT="${HTTP_PORT:-8080}"
 CTRL_PORT="${CTRL_PORT:-18080}"
 QUEUE_MAX="${QUEUE_MAX:-8}"
 REQ_TIMEOUT="${REQ_TIMEOUT:-120}"
+WORKER_TIMEOUT="${WORKER_TIMEOUT:-$REQ_TIMEOUT}"
 
 # ---------
 # Validate paths
@@ -117,6 +119,7 @@ echo "Hostfile:   $HOSTFILE"
 echo "Hosts:      $HOSTS"
 echo "Ctrl Host:  $CTRL_HOST:$CTRL_PORT"
 echo "HTTP:       $HTTP_HOST:$HTTP_PORT"
+echo "Timeouts:   request=$REQ_TIMEOUT worker=$WORKER_TIMEOUT"
 echo "================================"
 echo
 
@@ -146,5 +149,6 @@ conda run -n "$ENV_NAME" mlx.launch --verbose --backend jaccl \
   --env CTRL_HOST="$CTRL_HOST" \
   --env CTRL_PORT="$CTRL_PORT" \
   --env QUEUE_MAX="$QUEUE_MAX" \
-  --env REQ_TIMEOUT="$REQ_TIMEOUT" -- \
+  --env REQ_TIMEOUT="$REQ_TIMEOUT" \
+  --env WORKER_TIMEOUT="$WORKER_TIMEOUT" -- \
   "$SERVER_PY"

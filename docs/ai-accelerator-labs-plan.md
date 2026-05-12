@@ -34,7 +34,7 @@ should update both this plan and the runtime test matrix.
 | LAB-04 | Rank0 and worker control-plane walkthrough | Done |
 | LAB-05 | OpenAI-compatible API serving lab | Done |
 | LAB-06 | Queue backpressure and concurrency lab | Done |
-| LAB-07 | Worker failure injection and timeout handling | Planned |
+| LAB-07 | Worker failure injection and timeout handling | Done |
 | LAB-08 | Streaming completions lab | Planned |
 | LAB-09 | Cluster observability lab | Planned |
 | LAB-10 | Capacity planning runbook | Planned |
@@ -270,6 +270,7 @@ Build:
 Acceptance checks:
 
 ```bash
+python3 -m unittest tests/test_worker_control.py
 MODEL_DIR=/path/to/model HOSTFILE=hostfiles/hosts-2node.json ./scripts/run_openai_cluster_server.sh
 # In another terminal, kill the worker rank process on node 2 during a long request.
 ```
@@ -397,7 +398,7 @@ bash -n scripts/stop_openai_cluster_server.sh
 bash -n scripts/verify_cluster.sh
 bash -n scripts/verify_model_sync.sh
 bash -n scripts/run_benchmark_matrix.sh
-python3 -m py_compile server/openai_cluster_server.py server/health_status.py scripts/jaccl_tps_bench.py scripts/load_test_openai_api.py
+python3 -m py_compile server/openai_cluster_server.py server/health_status.py server/worker_control.py scripts/jaccl_tps_bench.py scripts/load_test_openai_api.py
 python3 scripts/validate_hostfile.py hostfiles/hosts-1node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts-2node.json
 python3 scripts/validate_hostfile.py hostfiles/hosts.json.example

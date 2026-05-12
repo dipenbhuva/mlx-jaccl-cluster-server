@@ -39,6 +39,21 @@ try:
 except ImportError:
     from server.health_status import build_health_payload
 
+try:
+    from worker_control import (
+        WorkerControlPlaneError,
+        expected_worker_ranks,
+        format_rank_list,
+        missing_worker_ranks,
+    )
+except ImportError:
+    from server.worker_control import (
+        WorkerControlPlaneError,
+        expected_worker_ranks,
+        format_rank_list,
+        missing_worker_ranks,
+    )
+
 
 # -------------------------
 # Custom tokenizer support
@@ -128,6 +143,7 @@ DEFAULT_MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "512"))
 # Backpressure / queueing
 QUEUE_MAX = int(os.environ.get("QUEUE_MAX", "8"))          # max queued requests
 REQ_TIMEOUT = float(os.environ.get("REQ_TIMEOUT", "120"))  # per request timeout (seconds)
+WORKER_TIMEOUT = float(os.environ.get("WORKER_TIMEOUT", str(REQ_TIMEOUT)))
 
 # -------------------------
 # Globals
@@ -205,6 +221,22 @@ def _tok_len(text: str) -> int:
 _worker_socks: dict[int, socket.socket] = {}  # rank -> socket
 _worker_lock = threading.Lock()
 
+def _close_worker_socket(rank: int, sock: socket.socket) -> None:
+    try:
+        sock.close()
+    except Exception:
+        pass
+    print(f"[rank0] worker disconnected rank={rank}", flush=True)
+
+def _remove_worker(rank: int, sock: socket.socket | None = None) -> None:
+    removed = None
+    with _worker_lock:
+        current = _worker_socks.get(rank)
+        if current is not None and (sock is None or current is sock):
+            removed = _worker_socks.pop(rank)
+    if removed is not None:
+        _close_worker_socket(rank, removed)
+
 def rank0_accept_workers(expected_world_size: int) -> None:
     """
     Rank0 listens for worker control-plane connections.
@@ -223,8 +255,12 @@ def rank0_accept_workers(expected_world_size: int) -> None:
             conn.close()
             continue
         r = int(hello["rank"])
+        old = None
         with _worker_lock:
+            old = _worker_socks.get(r)
             _worker_socks[r] = conn
+        if old is not None and old is not conn:
+            _close_worker_socket(r, old)
         print(f"[rank0] worker connected rank={r} from {addr}", flush=True)
 
 def rank0_wait_for_workers(expected_world_size: int, timeout_s: int = 60) -> bool:
@@ -239,31 +275,70 @@ def rank0_wait_for_workers(expected_world_size: int, timeout_s: int = 60) -> boo
             return False
         time.sleep(0.1)
 
-def rank0_broadcast_task(task: dict) -> None:
+def rank0_broadcast_task(task: dict, expected_world_size: int) -> None:
     """
     Send the same task to all worker ranks (1..N-1).
     """
+    expected = set(expected_worker_ranks(expected_world_size))
     with _worker_lock:
-        items = list(_worker_socks.items())
-    for r, s in items:
-        send_msg(s, {"type": "task", **task})
+        missing = missing_worker_ranks(expected_world_size, _worker_socks)
+        items = [(rank, sock) for rank, sock in _worker_socks.items() if rank in expected]
+    if missing:
+        raise WorkerControlPlaneError(f"Missing worker rank(s): {format_rank_list(missing)}")
 
-def rank0_wait_done(expected_world_size: int) -> None:
+    failed: list[int] = []
+    for r, s in items:
+        try:
+            send_msg(s, {"type": "task", **task})
+        except Exception:
+            failed.append(r)
+            _remove_worker(r, s)
+    if failed:
+        raise WorkerControlPlaneError(f"Failed to send task to worker rank(s): {format_rank_list(failed)}")
+
+def rank0_wait_done(expected_world_size: int, timeout_s: float = WORKER_TIMEOUT) -> None:
     """
     Wait for {"type":"done"} from all workers.
     """
+    expected = set(expected_worker_ranks(expected_world_size))
+    if not expected:
+        return
+
+    deadline = time.time() + timeout_s
     done: set[int] = set()
-    while len(done) < (expected_world_size - 1):
+    while done != expected:
+        remaining = deadline - time.time()
+        if remaining <= 0:
+            missing = expected - done
+            for rank in missing:
+                _remove_worker(rank)
+            raise WorkerControlPlaneError(
+                f"Timed out waiting for worker rank(s): {format_rank_list(missing)}"
+            )
+
         with _worker_lock:
-            items = list(_worker_socks.items())
+            items = [(rank, sock) for rank, sock in _worker_socks.items() if rank in expected]
+
+        missing_connections = expected - done - {rank for rank, _ in items}
+        if missing_connections:
+            raise WorkerControlPlaneError(
+                f"Missing worker rank(s): {format_rank_list(missing_connections)}"
+            )
+
         for r, s in items:
             if r in done:
                 continue
-            s.settimeout(0.2)
+            s.settimeout(min(0.2, max(deadline - time.time(), 0.01)))
             try:
                 msg = recv_msg(s)
+            except socket.timeout:
+                continue
             except Exception:
-                msg = None
+                _remove_worker(r, s)
+                raise WorkerControlPlaneError(f"Worker rank {r} disconnected while waiting for completion")
+            if msg is None:
+                _remove_worker(r, s)
+                raise WorkerControlPlaneError(f"Worker rank {r} disconnected while waiting for completion")
             if msg and msg.get("type") == "done":
                 done.add(r)
 
@@ -314,7 +389,7 @@ async def _queue_worker() -> None:
 
         kind, prompt, max_t, result_target, is_stream = item  # kind: "chat" | "completions"
         try:
-            rank0_broadcast_task({"prompt": prompt, "max_tokens": max_t})
+            rank0_broadcast_task({"prompt": prompt, "max_tokens": max_t}, _world.size())
 
             if is_stream and stream_generate is not None:
                 # Streaming mode: yield chunks via async queue
@@ -384,11 +459,11 @@ async def _queue_worker() -> None:
                             "logprobs": None,
                         }],
                     }
+                rank0_wait_done(_world.size())
+
                 await chunk_queue.put(f"data: {json.dumps(final_chunk)}\n\n")
                 await chunk_queue.put("data: [DONE]\n\n")
                 await chunk_queue.put(None)  # Signal end of stream
-
-                rank0_wait_done(_world.size())
 
             else:
                 # Non-streaming mode: use future
@@ -441,7 +516,8 @@ async def _queue_worker() -> None:
                 else:
                     raise RuntimeError(f"Unknown request kind: {kind}")
 
-                fut.set_result(resp)
+                if not fut.done():
+                    fut.set_result(resp)
 
         except Exception as e:
             if is_stream:
@@ -450,7 +526,8 @@ async def _queue_worker() -> None:
                 await chunk_queue.put("data: [DONE]\n\n")
                 await chunk_queue.put(None)
             else:
-                result_target.set_exception(e)
+                if not result_target.done():
+                    result_target.set_exception(e)
         finally:
             _queue.task_done()
 
@@ -540,6 +617,8 @@ async def chat_completions(req: ChatCompletionsReq):
 
         try:
             return await asyncio.wait_for(fut, timeout=REQ_TIMEOUT)
+        except WorkerControlPlaneError as e:
+            raise HTTPException(status_code=503, detail=str(e))
         except asyncio.TimeoutError:
             raise HTTPException(status_code=504, detail="Request timed out")
 
@@ -592,6 +671,8 @@ async def completions(req: CompletionsReq):
 
         try:
             return await asyncio.wait_for(fut, timeout=REQ_TIMEOUT)
+        except WorkerControlPlaneError as e:
+            raise HTTPException(status_code=503, detail=str(e))
         except asyncio.TimeoutError:
             raise HTTPException(status_code=504, detail="Request timed out")
 

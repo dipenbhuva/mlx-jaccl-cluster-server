@@ -138,8 +138,8 @@ During request debugging, these are the important code boundaries:
 
 ## Known Fragile Areas
 
-- `rank0_wait_done()` has no overall timeout yet.
-- Worker socket disconnects are not fully surfaced through `/health` yet.
+- `rank0_wait_done()` has a `WORKER_TIMEOUT`, but a failed distributed generation still requires a clean restart before trusting the cluster again.
+- Worker socket disconnects are surfaced through `/health`, but there is no automatic worker process restart yet.
 - Streaming request timeout handling is weaker than non-streaming timeout handling.
 - Generation is synchronous inside the queue worker, so requests are serialized.
 

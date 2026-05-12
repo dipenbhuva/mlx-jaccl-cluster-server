@@ -49,7 +49,7 @@ bash -n scripts/stop_openai_cluster_server.sh
 bash -n scripts/verify_cluster.sh
 bash -n scripts/verify_model_sync.sh
 bash -n scripts/run_benchmark_matrix.sh
-python3 -m py_compile server/openai_cluster_server.py server/health_status.py scripts/jaccl_tps_bench.py scripts/load_test_openai_api.py
+python3 -m py_compile server/openai_cluster_server.py server/health_status.py server/worker_control.py scripts/jaccl_tps_bench.py scripts/load_test_openai_api.py
 ```
 
 Hostfile validation checks:
@@ -61,6 +61,7 @@ python3 scripts/validate_hostfile.py hostfiles/hosts.json.example
 python3 -m unittest tests/test_validate_hostfile.py
 python3 -m unittest tests/test_health_shape.py
 python3 -m unittest tests/test_load_test_stats.py
+python3 -m unittest tests/test_worker_control.py
 python3 -m pytest
 ```
 
@@ -403,7 +404,7 @@ Tier: T2
 Setup:
 
 ```bash
-MODEL_DIR="$MODEL_DIR" HOSTFILE="$HOSTFILE" REQ_TIMEOUT=30 ./scripts/run_openai_cluster_server.sh
+MODEL_DIR="$MODEL_DIR" HOSTFILE="$HOSTFILE" REQ_TIMEOUT=30 WORKER_TIMEOUT=10 ./scripts/run_openai_cluster_server.sh
 ```
 
 Command:

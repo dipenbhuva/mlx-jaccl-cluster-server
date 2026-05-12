@@ -32,11 +32,13 @@ You get:
   - `04-rank0-worker-control-plane.md` — traces one API request through rank0 and worker ranks
   - `05-openai-api-serving.md` — verifies rank0 OpenAI-compatible endpoints and cluster-aware health
   - `06-queue-backpressure.md` — load-tests queue limits and `429` behavior
+  - `07-worker-failure.md` — injects worker failures and verifies bounded errors
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
   - `openai_cluster_server.py` — OpenAI-compatible server (queue + backpressure)
   - `health_status.py` — cluster-aware health payload helper
+  - `worker_control.py` — worker rank state and control-plane error helpers
 - `scripts/`
   - `verify_cluster.sh` — SSH + RDMA device checks
   - `verify_model_sync.sh` — checks that `MODEL_DIR` exists on every configured host
@@ -161,6 +163,7 @@ The server script accepts these environment variables:
 | `CTRL_PORT` | `18080` | Coordinator port |
 | `QUEUE_MAX` | `8` | Max queued requests |
 | `REQ_TIMEOUT` | `120` | Request timeout in seconds |
+| `WORKER_TIMEOUT` | `REQ_TIMEOUT` | Timeout while waiting for worker ranks to finish a request |
 
 ### MLX environment variables
 
