@@ -49,7 +49,7 @@ bash -n scripts/stop_openai_cluster_server.sh
 bash -n scripts/verify_cluster.sh
 bash -n scripts/verify_model_sync.sh
 bash -n scripts/run_benchmark_matrix.sh
-python3 -m py_compile server/openai_cluster_server.py server/health_status.py server/worker_control.py scripts/jaccl_tps_bench.py scripts/load_test_openai_api.py scripts/test_streaming.py
+python3 -m py_compile server/openai_cluster_server.py server/health_status.py server/worker_control.py server/observability.py scripts/jaccl_tps_bench.py scripts/load_test_openai_api.py scripts/test_streaming.py
 ```
 
 Hostfile validation checks:
@@ -63,6 +63,7 @@ python3 -m unittest tests/test_health_shape.py
 python3 -m unittest tests/test_load_test_stats.py
 python3 -m unittest tests/test_worker_control.py
 python3 -m unittest tests/test_streaming_parser.py
+python3 -m unittest tests/test_observability.py
 python3 -m pytest
 ```
 

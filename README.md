@@ -34,12 +34,14 @@ You get:
   - `06-queue-backpressure.md` — load-tests queue limits and `429` behavior
   - `07-worker-failure.md` — injects worker failures and verifies bounded errors
   - `08-streaming.md` — validates SSE streaming chunks and final `[DONE]`
+  - `09-observability.md` — inspects structured request logs for timing, tokens, and worker state
 - `hostfiles/`
   - `hosts.json.example` — template hostfile (copy to `hosts.json` and edit)
 - `server/`
   - `openai_cluster_server.py` — OpenAI-compatible server (queue + backpressure)
   - `health_status.py` — cluster-aware health payload helper
   - `worker_control.py` — worker rank state and control-plane error helpers
+  - `observability.py` — structured request log helper
 - `scripts/`
   - `verify_cluster.sh` — SSH + RDMA device checks
   - `verify_model_sync.sh` — checks that `MODEL_DIR` exists on every configured host

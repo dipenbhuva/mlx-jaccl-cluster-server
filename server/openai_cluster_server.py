@@ -54,6 +54,11 @@ except ImportError:
         missing_worker_ranks,
     )
 
+try:
+    from observability import build_request_log, emit_json_log
+except ImportError:
+    from server.observability import build_request_log, emit_json_log
+
 
 # -------------------------
 # Custom tokenizer support
@@ -214,6 +219,17 @@ def _build_chat_prompt(messages: list[ChatMessage]) -> str:
 
 def _tok_len(text: str) -> int:
     return len(_tok.encode(text))
+
+def _new_request_id(kind: str) -> str:
+    prefix = "chatcmpl" if kind == "chat" else "cmpl"
+    return f"{prefix}-{uuid.uuid4().hex[:24]}"
+
+def _connected_worker_count() -> int:
+    if not _world:
+        return 0
+    expected = set(expected_worker_ranks(_world.size()))
+    with _worker_lock:
+        return len([rank for rank in _worker_socks if rank in expected])
 
 # -------------------------
 # Rank0 worker connections
@@ -387,14 +403,19 @@ async def _queue_worker() -> None:
             _queue.task_done()
             continue
 
-        kind, prompt, max_t, result_target, is_stream = item  # kind: "chat" | "completions"
+        kind, prompt, max_t, result_target, is_stream, req_id, enqueued_at = item  # kind: "chat" | "completions"
+        queue_wait_seconds = time.time() - enqueued_at
+        generation_seconds = None
+        prompt_tokens = None
+        completion_tokens = None
+        status = "error"
+        error = None
         try:
             rank0_broadcast_task({"prompt": prompt, "max_tokens": max_t}, _world.size())
 
             if is_stream and stream_generate is not None:
                 # Streaming mode: yield chunks via async queue
                 chunk_queue: asyncio.Queue = result_target
-                req_id = f"chatcmpl-{uuid.uuid4().hex[:24]}" if kind == "chat" else f"cmpl-{uuid.uuid4().hex[:24]}"
                 created = int(time.time())
 
                 t0 = time.time()
@@ -432,6 +453,9 @@ async def _queue_worker() -> None:
 
                 mx.eval()
                 t1 = time.time()
+                generation_seconds = t1 - t0
+                prompt_tokens = _tok_len(prompt)
+                completion_tokens = token_count
 
                 # Send final chunk with finish_reason
                 if kind == "chat":
@@ -464,6 +488,7 @@ async def _queue_worker() -> None:
                 await chunk_queue.put(f"data: {json.dumps(final_chunk)}\n\n")
                 await chunk_queue.put("data: [DONE]\n\n")
                 await chunk_queue.put(None)  # Signal end of stream
+                status = "ok"
 
             else:
                 # Non-streaming mode: use future
@@ -472,21 +497,22 @@ async def _queue_worker() -> None:
                 out_text = generate(_model, _tok, prompt, max_tokens=max_t)
                 mx.eval()
                 t1 = time.time()
+                generation_seconds = t1 - t0
 
                 rank0_wait_done(_world.size())
 
                 completion = out_text[len(prompt):] if out_text.startswith(prompt) else out_text
-                pt = _tok_len(prompt)
-                ct = _tok_len(completion)
+                prompt_tokens = _tok_len(prompt)
+                completion_tokens = _tok_len(completion)
 
                 timing = {
-                    "seconds": round(t1 - t0, 3),
-                    "tokens_per_sec": round(ct / max(t1 - t0, 1e-9), 3),
+                    "seconds": round(generation_seconds, 3),
+                    "tokens_per_sec": round(completion_tokens / max(generation_seconds, 1e-9), 3),
                 }
 
                 if kind == "chat":
                     resp = {
-                        "id": f"chatcmpl-{uuid.uuid4().hex[:24]}",
+                        "id": req_id,
                         "object": "chat.completion",
                         "created": int(time.time()),
                         "model": MODEL_ID,
@@ -495,12 +521,12 @@ async def _queue_worker() -> None:
                             "message": {"role": "assistant", "content": completion},
                             "finish_reason": "stop",
                         }],
-                        "usage": {"prompt_tokens": pt, "completion_tokens": ct, "total_tokens": pt + ct},
+                        "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens},
                         "timing": timing,
                     }
                 elif kind == "completions":
                     resp = {
-                        "id": f"cmpl-{uuid.uuid4().hex[:24]}",
+                        "id": req_id,
                         "object": "text_completion",
                         "created": int(time.time()),
                         "model": MODEL_ID,
@@ -510,7 +536,7 @@ async def _queue_worker() -> None:
                             "finish_reason": "stop",
                             "logprobs": None,
                         }],
-                        "usage": {"prompt_tokens": pt, "completion_tokens": ct, "total_tokens": pt + ct},
+                        "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens},
                         "timing": timing,
                     }
                 else:
@@ -518,8 +544,10 @@ async def _queue_worker() -> None:
 
                 if not fut.done():
                     fut.set_result(resp)
+                status = "ok"
 
         except Exception as e:
+            error = str(e)
             if is_stream:
                 chunk_queue: asyncio.Queue = result_target
                 await chunk_queue.put(f"data: {json.dumps({'error': str(e)})}\n\n")
@@ -529,6 +557,20 @@ async def _queue_worker() -> None:
                 if not result_target.done():
                     result_target.set_exception(e)
         finally:
+            emit_json_log(build_request_log(
+                request_id=req_id,
+                model=MODEL_ID,
+                kind=kind,
+                stream=is_stream,
+                status=status,
+                world_size=_world.size(),
+                connected_workers=_connected_worker_count(),
+                queue_wait_seconds=queue_wait_seconds,
+                generation_seconds=generation_seconds,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                error=error,
+            ))
             _queue.task_done()
 
 @app.on_event("startup")
@@ -591,8 +633,9 @@ async def chat_completions(req: ChatCompletionsReq):
     if req.stream:
         # Streaming mode: return SSE response
         chunk_queue: asyncio.Queue = asyncio.Queue()
+        req_id = _new_request_id("chat")
         try:
-            _queue.put_nowait(("chat", prompt, max_t, chunk_queue, True))
+            _queue.put_nowait(("chat", prompt, max_t, chunk_queue, True, req_id, time.time()))
         except asyncio.QueueFull:
             raise HTTPException(status_code=429, detail="Server busy (queue full). Try again later.")
 
@@ -609,9 +652,10 @@ async def chat_completions(req: ChatCompletionsReq):
         # Non-streaming mode: return JSON response
         loop = asyncio.get_running_loop()
         fut: asyncio.Future = loop.create_future()
+        req_id = _new_request_id("chat")
 
         try:
-            _queue.put_nowait(("chat", prompt, max_t, fut, False))
+            _queue.put_nowait(("chat", prompt, max_t, fut, False, req_id, time.time()))
         except asyncio.QueueFull:
             raise HTTPException(status_code=429, detail="Server busy (queue full). Try again later.")
 
@@ -645,8 +689,9 @@ async def completions(req: CompletionsReq):
     if req.stream:
         # Streaming mode: return SSE response
         chunk_queue: asyncio.Queue = asyncio.Queue()
+        req_id = _new_request_id("completions")
         try:
-            _queue.put_nowait(("completions", prompt, max_t, chunk_queue, True))
+            _queue.put_nowait(("completions", prompt, max_t, chunk_queue, True, req_id, time.time()))
         except asyncio.QueueFull:
             raise HTTPException(status_code=429, detail="Server busy (queue full). Try again later.")
 
@@ -663,9 +708,10 @@ async def completions(req: CompletionsReq):
         # Non-streaming mode: return JSON response
         loop = asyncio.get_running_loop()
         fut: asyncio.Future = loop.create_future()
+        req_id = _new_request_id("completions")
 
         try:
-            _queue.put_nowait(("completions", prompt, max_t, fut, False))
+            _queue.put_nowait(("completions", prompt, max_t, fut, False, req_id, time.time()))
         except asyncio.QueueFull:
             raise HTTPException(status_code=429, detail="Server busy (queue full). Try again later.")
 
